@@ -1,0 +1,14 @@
+FROM docker.io/library/alpine:3.23@sha256:644c1ad8fc45cc581ab1b5ea7ec1bebc9b037fd4801ad697ca124deb3f9c9332
+RUN apk add --no-cache build-base cmake ninja nlohmann-json openssl-dev openssl-libs-static \
+    ca-certificates bash coreutils curl xz python3
+WORKDIR /opt
+RUN curl -fsSLo curl.tar.xz https://curl.se/download/curl-8.24.0.tar.xz && \
+    echo 'fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174  curl.tar.xz' | sha256sum -c - && \
+    tar xf curl.tar.xz && \
+    cmake -G Ninja -S curl-8.24.0 -B curl-build -DCMAKE_BUILD_TYPE=Release \
+      -DBUILD_SHARED_LIBS=OFF -DBUILD_CURL_EXE=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF \
+      -DHTTP_ONLY=ON -DCURL_USE_OPENSSL=ON -DOPENSSL_USE_STATIC_LIBS=ON -DCURL_USE_LIBPSL=OFF \
+      -DCURL_ZLIB=OFF -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF -DUSE_NGHTTP2=OFF -DCURL_USE_LIBSSH2=OFF \
+      -DCURL_DISABLE_LDAP=ON -DCURL_DISABLE_LDAPS=ON -DCURL_USE_LIBSSH=OFF && \
+    cmake --build curl-build -j 8 && cmake --install curl-build
+WORKDIR /work

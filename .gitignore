@@ -66,3 +66,12 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# CLISeek local data and packages
+apikey.conf
+rootpassword.conf
+settings.conf
+ChatHistory/
+dist/
+/CLISeek
+__pycache__/
