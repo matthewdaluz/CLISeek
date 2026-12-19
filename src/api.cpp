@@ -71,7 +71,7 @@ bool plainChat(const string& prompt) {
                                                        "this is a test message",
                                                        "can you hear me",
                                                        "are you there"};
-    return greetingsAndTests.contains(phrase);
+    return greetingsAndTests.find(phrase) != greetingsAndTests.end();
 }
 
 constexpr auto commandGuidance =
@@ -115,8 +115,8 @@ struct Stream {
         while ((end = pending.find('\n', start)) != string::npos) {
             auto line = trim(pending.substr(start, end - start));
             start = end + 1;
-            if (line.empty() || line.starts_with(":")) continue;
-            if (done || !line.starts_with("data:")) throw runtime_error("Invalid streaming response.");
+            if (line.empty() || line.rfind(":", 0) == 0) continue;
+            if (done || line.rfind("data:", 0) != 0) throw runtime_error("Invalid streaming response.");
             auto data = trim(line.substr(5));
             if (data == "[DONE]") {
                 done = true;
@@ -276,7 +276,10 @@ std::vector<Model> Api::models(const string& key) {
         Model entry{id, m.value("name", id), {"low", "high", "max"}, "high"};
         if (m.contains("effort")) {
             entry.levels = m.at("effort").at("supported_levels").get<std::vector<string>>();
-            std::erase_if(entry.levels, [](auto& name) { return !validName(name); });
+            entry.levels.erase(
+                std::remove_if(entry.levels.begin(), entry.levels.end(),
+                               [](const auto& name) { return !validName(name); }),
+                entry.levels.end());
             entry.defaultLevel = m.at("effort").value("default_level", "high");
             if (std::find(entry.levels.begin(), entry.levels.end(), entry.defaultLevel) ==
                 entry.levels.end())

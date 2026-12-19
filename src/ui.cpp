@@ -179,8 +179,9 @@ class App {
                     }
                     buffer = redact(buffer, key);
                     // Hold a partial match when the API key crosses event boundaries.
-                    size_t hold = std::min(key.size() - 1, buffer.size());
-                    while (hold && !buffer.ends_with(std::string_view(key).substr(0, hold)))
+                    size_t hold = key.empty() ? 0 : std::min(key.size() - 1, buffer.size());
+                    while (hold && buffer.compare(buffer.size() - hold, hold,
+                                                 std::string_view(key).substr(0, hold)) != 0)
                         --hold;
                     cout << safe(buffer.substr(0, buffer.size() - hold)) << std::flush;
                     buffer.erase(0, buffer.size() - hold);
