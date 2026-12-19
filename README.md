@@ -29,6 +29,8 @@ Use **Chat history** to read, resume, rename or delete a conversation. Each chat
 
 **Start with Manual.** Use `/commands` in chat or choose **5** in the main menu to start a chat with a specific mode.
 
+You can chat and request actions in the same session. CLISeek keeps Bash unavailable for common standalone greetings and message checks such as **Message Test**. For other messages, it asks DeepSeek to answer directly unless your request needs access to your machine. For example, “What does echo do?” calls for an explanation, while “Run echo hello in Bash” requests execution. The model can misinterpret requests, so use Manual when you want to check its choices.
+
 | Mode | What happens |
 | --- | --- |
 | Disabled | No command tool is offered. This is the default on startup, new chats and resume. |

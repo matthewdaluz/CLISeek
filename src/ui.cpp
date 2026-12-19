@@ -168,10 +168,15 @@ class App {
         Runner runner{sudoPath, store.sudoEnabled, store.preferences.timeout};
         try {
             while (!interrupted) {
-                cout << accent() << "\nDeepSeek" << reset() << "  " << std::flush;
+                bool started = false;
                 string buffer;
                 auto display = [&](const string& part) {
                     buffer += part;
+                    if (!started) {
+                        if (trim(buffer).empty()) return;
+                        cout << accent() << "\nDeepSeek" << reset() << "  ";
+                        started = true;
+                    }
                     buffer = redact(buffer, key);
                     // Hold a partial match when the API key crosses event boundaries.
                     size_t hold = std::min(key.size() - 1, buffer.size());
@@ -182,7 +187,7 @@ class App {
                 };
                 auto response =
                     api.complete(key, chat, mode != Mode::Off && count < 20, store.sudoEnabled, display);
-                cout << safe(buffer) << "\n";
+                if (started) cout << safe(buffer) << "\n";
                 if (interrupted) throw runtime_error("Cancelled.");
                 if (!response.contains("tool_calls")) {
                     messages.push_back(std::move(response));

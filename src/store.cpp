@@ -202,11 +202,14 @@ void Store::save(const Json& chat, const string& key) const {
     text << chat.at("title").get<string>() << "\n\n";
     for (const auto& m : chat.at("messages")) {
         auto role = m.at("role").get<string>();
-        text << (role == "assistant" ? "DeepSeek"
-                 : role == "tool"    ? "Command result"
-                                     : "You")
-             << "\n"
-             << m.at("content").get<string>() << "\n";
+        const auto& content = m.at("content").get_ref<const string&>();
+        if (role != "assistant" || !trim(content).empty()) {
+            text << (role == "assistant" ? "DeepSeek"
+                     : role == "tool"    ? "Command result"
+                                         : "You")
+                 << "\n"
+                 << content << "\n";
+        }
         if (m.contains("tool_calls")) {
             for (auto& call : m.at("tool_calls"))
                 text << "Requested command  " << call.at("function").at("arguments").get<string>()

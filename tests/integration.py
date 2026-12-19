@@ -228,6 +228,55 @@ class Integration(unittest.TestCase):
         self.assertEqual(s.proc.wait(timeout=3), 0)
         self.assertFalse(list(self.history.iterdir()))
 
+    def test_chat_and_commands_in_one_session(self):
+        (self.base / "rootpassword.conf").write_text("enable_sudo=true\n")
+        s = self.session(
+            reply("Message received"),
+            reply("Hello there"),
+            reply("It prints text"),
+            tool("echo 'Message Test'"),
+            reply("Printed"),
+        )
+        s.send("4", "1", "5", "3", "AUTO", "/help", "Message Test")
+        s.expect("Message received")
+        s.send("  hELLo!  ")
+        s.expect("Hello there")
+        for request in self.server.calls:
+            self.assertNotIn("tools", request)
+            self.assertEqual(request["thinking"]["type"], "disabled")
+        self.assertEqual(
+            self.server.calls[0]["messages"][-1]["content"], "Message Test"
+        )
+
+        s.send("What does echo do?")
+        s.expect("It prints text")
+        s.send("Run echo 'Message Test' in Bash")
+        output = s.expect("DeepSeek  Printed")
+        self.assertIn(b"[USER]", output)
+        self.assertIn(b"stdout\r\nMessage Test", output)
+        self.assertEqual(output.count(b"DeepSeek"), 1)
+        s.expect("You > ")
+        self.assertEqual(len(self.server.calls), 5)
+        for request in self.server.calls[-2:]:
+            self.assertIn("tools", request)
+            self.assertEqual(request["messages"][0]["role"], "system")
+            self.assertEqual(sum(m["role"] == "system" for m in request["messages"]), 1)
+        saved = json.loads(next(self.history.glob("*.json")).read_text())
+        self.assertNotIn("system", [m["role"] for m in saved["messages"]])
+        self.assertNotIn(
+            "DeepSeek\n\nRequested command",
+            next(self.history.glob("*.txt")).read_text(),
+        )
+
+    def test_unsolicited_tool_during_chat_is_rejected(self):
+        s = self.session(tool("touch unexpected"), reply("Still chatting"))
+        s.send("5", "3", "AUTO", "  TEST   message!  ")
+        s.expect("Unexpected command request")
+        self.assertFalse((self.cwd / "unexpected").exists())
+        s.send("Hi")
+        s.expect("Still chatting")
+        self.assertEqual(len(self.server.calls), 2)
+
     def test_manual_deny_and_withhold(self):
         s = self.session(
             tool("touch denied"),
@@ -292,7 +341,9 @@ class Integration(unittest.TestCase):
         s.expect("Recovered")
         self.assertFalse((self.cwd / "rejected").exists())
         self.assertFalse((self.cwd / "incomplete").exists())
-        self.assertEqual(len(self.server.calls[-1]["messages"]), 1)
+        self.assertEqual(
+            [m["role"] for m in self.server.calls[-1]["messages"]], ["system", "user"]
+        )
 
     def test_no_sudo(self):
         s = self.session(tool("touch blocked", root=True), reply())
